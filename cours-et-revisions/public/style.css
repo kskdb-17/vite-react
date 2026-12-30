@@ -1,0 +1,24 @@
+:root{--fond:#F3F6FB;--carte:#fff;--encre:#17233F;--doux:#4E5A75;--bleu:#2F4BD8;--surbleu:#fff;--fluo:#FFE45C;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--fond:#0F1526;--carte:#1A2238;--encre:#EEF2FF;--doux:#AAB4CF;--bleu:#9DAEFF;--surbleu:#0F1526;--fluo:#665600}}
+:root[data-theme="dark"]{color-scheme:dark;--fond:#0F1526;--carte:#1A2238;--encre:#EEF2FF;--doux:#AAB4CF;--bleu:#9DAEFF;--surbleu:#0F1526;--fluo:#665600}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px 96px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 4px}
+article{background:var(--carte);border-radius:16px;padding:16px;margin-bottom:12px}
+article p{margin:0 0 12px;white-space:pre-wrap}
+button{font:600 14px system-ui,sans-serif;min-height:44px;padding:0 12px;margin:0 8px 8px 0;border-radius:12px;border:2px solid var(--bleu);background:var(--bleu);color:var(--surbleu);cursor:pointer}
+button.sec{background:transparent;color:var(--bleu)}
+button:disabled{opacity:.5}
+input,select{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid var(--doux);background:var(--carte);color:var(--encre)}
+mark{background:var(--fluo);color:inherit}
+a{color:var(--bleu);display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--carte)}
+nav button{flex:1;max-width:150px;margin:0;padding:0 2px}
+footer{max-width:640px;margin:auto;padding:0 16px 104px;font-size:14px}
+footer a{display:inline-block;margin-right:16px;padding:12px 0}
+aside{max-width:640px;margin:auto;padding:16px;background:var(--carte);border-bottom:4px solid var(--bleu)}
+button.cta{width:100%;min-height:56px;font-size:17px;margin-bottom:16px}
+.erreur{color:var(--encre);font-weight:600}
+[aria-invalid="true"]{border:3px solid var(--encre)}
+.piege{position:absolute;left:-9999px}
