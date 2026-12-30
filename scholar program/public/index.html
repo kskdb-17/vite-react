@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cours et révisions : organise tes cours et révise</title>
+<meta name="description" content="Emploi du temps, devoirs, fiches de révision et assistante IA pour élèves et étudiants.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cours et révisions : organise tes cours et révise">
+<meta property="og:description" content="Emploi du temps, devoirs, fiches de révision et assistante IA pour élèves et étudiants.">
+<meta property="og:url" content="__SITE__/">
+<meta property="og:image" content="__SITE__/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cours et révisions : emploi du temps, devoirs, fiches et assistante IA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="z"></main>
+<footer><a href="/">Accueil</a><a href="/confidentialite">Confidentialité</a><a href="/conditions">Conditions</a><a href="mailto:__CONTACT__">Signaler un problème</a></footer>
+<nav id="n" aria-label="Sections"></nav>
+<script src="/consent.js" defer></script>
+<script>
+const JOURS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],CLE="revision-v1";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+let D={cours:[{j:"Lundi",h:"08:00",m:"Mathématiques",s:"Salle 12"}],devoirs:[{t:"Contrôle de maths",d:plus(2)}],fiches:[{m:"Histoire",q:"En quelle année commence la Révolution française ?",r:"1789",i:0,p:plus(0)}]};
+try{const x=JSON.parse(localStorage.getItem(CLE));if(x&&x.fiches)D=x}catch(e){}
+const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(D))}catch(e){}};
+let onglet="Cours",revision=false,visible=false,attente=false,brouillon="";
+const messages=[];
+const z=document.getElementById("z"),n=document.getElementById("n");
+
+function el(tag,props={},...enfants){const e=Object.assign(document.createElement(tag),props);e.append(...enfants);return e}
+const bouton=(t,fn,c="")=>el("button",{type:"button",textContent:t,onclick:fn,className:c});
+const texte=t=>z.append(el("p",{textContent:t}));
+
+function carte(titre,detail,liste,x,fort){
+  const b=bouton("Supprimer",()=>{
+    if(b.textContent!=="Confirmer"){b.textContent="Confirmer";return}
+    liste.splice(liste.indexOf(x),1);sauver();afficher();
+  },"sec");
+  z.append(el("article",{},el("h2",{},fort?el("mark",{textContent:titre}):titre),el("p",{textContent:detail}),b));
+}
+
+function ajout(titre,champs,creer){
+  const saisies=champs.map(([nom,type])=>{const s=type==="jour"?el("select",{},...JOURS.map(j=>el("option",{textContent:j}))):el("input",{type:type||"text",maxLength:120});s.required=true;if(type==="date")s.min=plus(0);return s});
+  const err=el("p",{className:"erreur"});err.setAttribute("role","alert");
+  const b=bouton("Ajouter",()=>{
+    let ok=true;
+    saisies.forEach(s=>{const bon=s.value.trim()!==""&&s.checkValidity();s.setAttribute("aria-invalid",!bon);if(!bon)ok=false});
+    if(!ok){err.textContent="Corrigez les champs encadrés.";return}
+    creer(saisies.map(s=>s.value.trim()));sauver();afficher();
+  },"sec");
+  z.append(el("article",{},el("h2",{textContent:titre}),...champs.map(([nom],k)=>el("label",{},nom,saisies[k])),err,b));
+}
+
+const aRevoir=()=>D.fiches.filter(f=>f.p<=plus(0));
+function noter(f,su){
+  f.i=!su?1:f.i<3?3:f.i<7?7:f.i*2;
+  f.p=plus(f.i);visible=false;sauver();afficher();
+}
+
+const piege=el("input",{name:"site",className:"piege",tabIndex:-1,autocomplete:"off"});
+piege.setAttribute("aria-hidden","true");
+const lier=t=>t.split("\n").map(l=>l.startsWith("https://")?el("a",{href:l,textContent:l,target:"_blank",rel:"noopener"}):l+"\n");
+async function demander(q){
+  const r=await fetch("/assistante",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,site:piege.value})});
+  if(!r.ok)throw new Error();
+  return{t:(await r.json()).reponse,sources:[]};
+}
+
+async function envoyer(){
+  const q=brouillon.trim();
+  if(attente)return;
+  if(q.length<3){messages.push({qui:"Assistante IA",t:"Écris au moins 3 caractères.",sources:[]});afficher();return}
+  messages.push({qui:"Moi",t:q,sources:[]});brouillon="";attente=true;afficher();
+  try{messages.push({qui:"Assistante IA",...await demander(q)})}
+  catch(e){messages.push({qui:"Assistante IA",t:"Je ne peux pas répondre pour le moment.",sources:[]})}
+  attente=false;
+  if(onglet==="Assistante")afficher();
+}
+
+function afficher(){
+  z.replaceChildren();
+  const titres={Cours:"Mes cours",Devoirs:"À rendre",Fiches:revision?"Révision":"Mes fiches",Assistante:"Assistante IA"};
+  z.append(el("h1",{textContent:titres[onglet]}));
+  if(onglet==="Cours")z.append(bouton("Réviser mes fiches",()=>{onglet="Fiches";revision=true;visible=false;afficher()},"cta"));
+  if(onglet==="Cours"){
+    const jour=JOURS[new Date().getDay()-1];
+    [...D.cours].sort((a,b)=>JOURS.indexOf(a.j)-JOURS.indexOf(b.j)||a.h.localeCompare(b.h))
+      .forEach(c=>carte(c.m,c.j+", "+c.h+", "+c.s,D.cours,c,c.j===jour));
+    if(!D.cours.length)texte("Ajoutez votre premier cours.");
+    ajout("Nouveau cours",[["Jour","jour"],["Heure","time"],["Matière"],["Salle"]],([j,h,m,s])=>D.cours.push({j,h,m,s}));
+  }else if(onglet==="Devoirs"){
+    [...D.devoirs].sort((a,b)=>a.d.localeCompare(b.d)).forEach(x=>carte(x.t,"Pour le "+new Date(x.d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}),D.devoirs,x,x.d<=plus(2)));
+    if(!D.devoirs.length)texte("Aucune échéance pour le moment.");
+    ajout("Nouveau devoir ou examen",[["Titre"],["Date","date"]],([t,d])=>D.devoirs.push({t,d}));
+  }else if(onglet==="Fiches"&&revision){
+    const f=aRevoir()[0];
+    if(!f)texte("Bravo, plus rien à revoir aujourd’hui.");
+    else{
+      const a=el("article",{},el("h2",{textContent:f.m}),el("p",{textContent:f.q}));
+      if(visible)a.append(el("p",{},el("mark",{textContent:f.r})),bouton("Je savais",()=>noter(f,true)),bouton("À revoir demain",()=>noter(f,false),"sec"));
+      else a.append(bouton("Voir la réponse",()=>{visible=true;afficher()}));
+      z.append(a);
+    }
+    z.append(bouton("Retour aux fiches",()=>{revision=false;afficher()},"sec"));
+  }else if(onglet==="Fiches"){
+    const nb=aRevoir().length;
+    if(nb)z.append(bouton("Réviser "+nb+(nb>1?" fiches":" fiche"),()=>{revision=true;visible=false;afficher()}));
+    D.fiches.forEach(f=>carte(f.m,f.q,D.fiches,f));
+    ajout("Nouvelle fiche",[["Matière"],["Question"],["Réponse"]],([m,q,r])=>D.fiches.push({m,q,r,i:0,p:plus(0)}));
+  }else{
+    texte("C’est une IA : elle peut se tromper. Vérifie avec ton cours et n’écris aucune information personnelle.");
+    messages.forEach(m=>z.append(el("article",{},el("h2",{textContent:m.qui}),el("p",{},...lier(m.t)),...m.sources.filter(s=>s.url.startsWith("https://")).map(s=>el("a",{href:s.url,target:"_blank",rel:"noopener",textContent:s.title||s.url}))));
+    if(attente)texte("Recherche en cours…");
+    const s=el("input",{value:brouillon,maxLength:500,placeholder:"Ta question",oninput:()=>brouillon=s.value,onkeydown:e=>{if(e.key==="Enter")envoyer()}});
+    s.setAttribute("aria-label","Ta question");
+    z.append(s,piege,el("button",{type:"button",textContent:"Envoyer",disabled:attente,onclick:envoyer}));
+  }
+  [...n.children].forEach(b=>b.className=b.textContent===onglet?"":"sec");
+}
+["Cours","Devoirs","Fiches","Assistante"].forEach(o=>n.append(bouton(o,()=>{onglet=o;revision=false;afficher();scrollTo(0,0)})));
+afficher();
+</script>
+</body>
+</html>
